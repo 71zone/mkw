@@ -1,0 +1,9 @@
+{{- if .Repos -}}
+| Directory | Remote | Tags |
+| :--- | :--- | :--- |
+{{- range .Repos}}
+| `{{.Name}}/` | `{{.URL $.Org}}` | {{join .Tags ", "}} |
+{{- end}}
+{{- else -}}
+_No child repositories yet._ Add the first one with the steps in [AGENTS.md](./AGENTS.md#add-a-child-repository).
+{{- end -}}

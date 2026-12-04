@@ -1,0 +1,26 @@
+# Child repositories. Add one block per repo, then add '/<repo>/' to .gitignore.
+# See AGENTS.md section 'Add a child repository'.
+projects:
+{{- if not .Repos}}
+  {}
+{{- end}}
+{{- range .Repos}}
+  {{.Name}}:
+    path: {{.Name}}
+    url: {{.URL $.Org}}
+{{- if .Tags}}
+    tags: [{{join .Tags ", "}}]
+{{- end}}
+{{end}}
+tasks:
+  status:
+    desc: Show short Git status for all repositories
+    spec: { parallel: true, ignore_non_existing: true }
+    target: { all: true }
+    cmd: git status -sb
+
+  pull:
+    desc: Pull latest changes across all repositories
+    spec: { parallel: true, ignore_non_existing: true }
+    target: { all: true }
+    cmd: git pull --ff-only

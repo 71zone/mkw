@@ -1,0 +1,89 @@
+# AGENTS.md — `{{.Name}}`
+
+{{.Purpose}}
+
+## What this repository is
+
+A **meta workspace**. It holds only coordination files: `mani.yaml`, `.gitignore`, and docs. It holds **no application code**.
+
+- Child repositories are independent Git repos cloned into subdirectories of this folder. They are **not** Git submodules and **not** a monorepo.
+- Each child is listed in `mani.yaml` and listed in `.gitignore` (`/<repo>/`). This repo never tracks child files.
+- Each child has its own Git history, remote, branches, and tooling. A change in a child is committed and pushed **in that child**, never here.
+- `mani` is the tool that clones and runs commands across children.
+
+## Child repositories
+
+{{template "children.tmpl" .}}
+
+## Documentation
+
+Workspace documents live in two places. Use the right one.
+
+| Type | Location | Use for |
+| :--- | :--- | :--- |
+| Repo docs | `docs/` (index: [docs/index.md](./docs/index.md)) | Shared, version-controlled docs: architecture, decisions, specs, runbooks. Commit them here. |
+| Obsidian vault | {{if .VaultPath}}`{{.VaultName}}` vault, folder `{{.Name}}/` (`{{.VaultPath}}/{{.Name}}/`){{else}}_None configured._ Add the vault name and path here if you keep notes in Obsidian.{{end}} | Personal working notes: ideas, drafts, meeting notes, research. Not committed. |
+
+- Read `docs/index.md` first, then check the vault folder for context that is not in the repo.
+- Write a new shared document to `docs/` and link it from `docs/index.md`. Write scratch or draft notes to the vault.
+- Promote a vault note to `docs/` once it becomes a decision or a spec the team needs.
+- Keep Obsidian wikilinks and frontmatter unchanged when you edit vault files.
+
+## How to work here
+
+1. Run `mani list projects` to see the children, then `ls` to see which ones are cloned.
+2. Missing a child? `mani sync --projects <repo>` clones it. `mani sync` clones all.
+3. Before editing a child, `cd` into it and read its own `AGENTS.md` / `README.md`. Its rules override this file for work inside it.
+4. Run `git` commands in the directory of the repo you mean. Check `pwd` first: this folder and each child are separate repos.
+5. Cross-repo operations use `mani`:
+
+```sh
+mani run status                       # git status -sb, all repos
+mani run pull                         # git pull --ff-only, all repos
+mani exec --all 'git log -1 --oneline'
+mani exec --projects <repo> '<cmd>'   # one repo
+mani exec --tags <tag> '<cmd>'        # repos with a tag
+```
+
+## Add a child repository
+
+1. Add a block to `mani.yaml` under `projects:` (replace `{}` if it is still there):
+
+   ```yaml
+   projects:
+     my-repo:
+       path: my-repo
+       url: git@github.com:{{.Org}}/my-repo.git
+       tags: [backend]
+   ```
+
+2. Add `/my-repo/` to `.gitignore`.
+3. Run `mani sync --projects my-repo`.
+4. Update the **Child repositories** table in this file and in `README.md`.
+5. If the repo needs a test or build command, add a task to `mani.yaml` (see below).
+
+## Add a task
+
+Tasks live under `tasks:` in `mani.yaml`. `target` picks repos, `spec` sets how it runs.
+
+```yaml
+tasks:
+  test-my-repo:
+    desc: Run tests in my-repo
+    target: { projects: [my-repo] }
+    cmd: pnpm test
+```
+
+Run it with `mani run test-my-repo`. Run only the task for the repo you changed.
+
+## Rules for this repository
+
+- Change only `mani.yaml`, `.gitignore`, and docs here. Put application code in the child repos.
+- Keep `mani.yaml`, `.gitignore`, and the child tables in sync when you add or remove a child.
+- Never commit child directories or secrets (`.env`, credentials).
+
+## Commit rules
+
+- One commit per cohesive change. Stage explicit paths (`git add -- <paths>`), never `git add -A` or `git add .`.
+- Subject only: `<type>: <lowercase imperative subject>` (`feat`, `fix`, `refactor`, `chore`, `docs`, `test`). <= 72 chars, no trailing period, no body, no trailers.
+- Never rewrite history, bypass hooks, or push unless the user asks.

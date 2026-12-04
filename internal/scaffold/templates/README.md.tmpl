@@ -1,0 +1,34 @@
+# {{.Name}}
+
+{{.Purpose}}
+
+This is a **meta workspace**: a small Git repository that holds shared configuration and documentation for a group of related repositories. It does not hold their source code. Each child repository is cloned into a subdirectory, stays independent, and keeps its own Git history, branches, and access rules. [mani](https://github.com/alajmo/mani) reads `mani.yaml` to clone and operate on all of them.
+
+## Child repositories
+
+{{template "children.tmpl" .}}
+
+## Quick start
+
+```sh
+gh repo clone {{.Org}}/{{.Name}}
+cd {{.Name}}
+mani sync                # clone every child repo you can access
+mani sync --tags <tag>   # clone only repos with a tag
+mani run status          # short git status of every repo
+mani run pull            # fast-forward pull of every repo
+mani exec --all '<cmd>'  # run any shell command in every repo
+```
+
+Requires [`mani`](https://github.com/alajmo/mani) (`brew install mani`).
+
+## Layout
+
+```text
+{{.Name}}/
+├── mani.yaml    # child repo list and tasks (source of truth)
+├── AGENTS.md    # rules and concept guide for coding agents
+├── README.md    # this file
+├── docs/        # shared documentation (index.md)
+└── <child>/     # ignored by this repo, cloned by `mani sync`
+```

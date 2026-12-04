@@ -1,0 +1,8 @@
+# Child repositories (managed via mani.yaml, not Git submodules)
+{{- range .Repos}}
+/{{.Name}}/
+{{- end}}
+
+.DS_Store
+.idea/
+.vscode/
