@@ -8,5 +8,4 @@ test:
 	go vet ./... && go test ./...
 
 install:
-	mkdir -p $(PREFIX)/bin
-	go build -o $(PREFIX)/bin/mkw ./cmd/mkw
+	PREFIX=$(PREFIX) ./install.sh

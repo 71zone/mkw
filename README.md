@@ -5,9 +5,28 @@
 ## Install
 
 ```sh
-make install              # builds and installs to ~/.local/bin/mkw
-make install PREFIX=/usr/local
+curl -fsSL https://raw.githubusercontent.com/71zone/mkw/main/install.sh | sh
 ```
+
+The script downloads the prebuilt binary for your OS and CPU (macOS or Linux, amd64 or arm64) from the latest GitHub release, verifies its SHA-256 checksum, and installs it to `~/.local/bin/mkw`. It prints a PATH hint if that directory is not on your PATH.
+
+| Variable | Meaning | Default |
+| :--- | :--- | :--- |
+| `PREFIX` | install to `$PREFIX/bin` | `$HOME/.local` |
+| `MKW_VERSION` | release tag, e.g. `v0.1.0` | latest |
+| `MKW_REPO` | GitHub `owner/repo` | `71zone/mkw` |
+| `MKW_BASE_URL` | override the download URL (mirror) | GitHub releases |
+
+Other ways:
+
+```sh
+go install github.com/71zone/mkw/cmd/mkw@latest   # needs Go
+make install                                        # from a clone; builds from source
+```
+
+## Release
+
+Push a tag (`git tag v0.1.0 && git push --tags`). `.github/workflows/release.yml` tests, builds the four binaries, writes `checksums.txt`, and publishes the release that `install.sh` downloads.
 
 ## Use
 
