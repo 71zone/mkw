@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"time"
 
 	"github.com/71zone/mkw/internal/scaffold"
 	"github.com/71zone/mkw/internal/vault"
@@ -28,17 +29,59 @@ func (r *repoFlag) Set(v string) error {
 }
 
 func main() {
-	if err := run(os.Args[1:], os.Stdin, os.Stdout); err != nil {
+	args := os.Args[1:]
+	if err := run(args, os.Stdin, os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, "mkw:", err)
 		os.Exit(1)
 	}
+	if wantsHint(args) {
+		if n := updateNotice(time.Now()); n != "" {
+			fmt.Fprintln(os.Stderr, n)
+		}
+	}
+}
+
+func isTTY(f *os.File) bool {
+	st, err := f.Stat()
+	return err == nil && st.Mode()&os.ModeCharDevice != 0
+}
+
+// wantsHint reports whether the daily update hint may print: only for an
+// interactive workspace run, never for subcommands, --yes, or piped output.
+func wantsHint(args []string) bool {
+	if len(args) > 0 {
+		switch args[0] {
+		case "update", "version", "skill", "--version":
+			return false
+		}
+	}
+	for _, a := range args {
+		if a == "--yes" || a == "-yes" || a == "--yes=true" || a == "-yes=true" {
+			return false
+		}
+	}
+	return isTTY(os.Stdin) && isTTY(os.Stdout) && isTTY(os.Stderr)
 }
 
 func run(args []string, stdin io.Reader, stdout io.Writer) error {
+	if len(args) > 0 {
+		switch args[0] {
+		case "skill":
+			return cmdSkill(args[1:], stdout)
+		case "update":
+			return cmdUpdate(args[1:], stdout)
+		case "version", "--version":
+			fmt.Fprintln(stdout, "mkw", version)
+			return nil
+		}
+	}
 	fs := flag.NewFlagSet("mkw", flag.ContinueOnError)
 	fs.SetOutput(stdout)
 	fs.Usage = func() {
 		fmt.Fprint(stdout, `Usage: mkw [flags] [name]
+       mkw skill install [--to omp|claude|DIR] | print
+       mkw update [--check]
+       mkw version
 
 Create a meta workspace (mani.yaml, AGENTS.md, README.md, docs/) in ./<name>.
 Questions not answered by flags are asked interactively.
