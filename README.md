@@ -24,10 +24,6 @@ go install github.com/71zone/mkw/cmd/mkw@latest   # needs Go
 make install                                        # from a clone; builds from source
 ```
 
-## Release
-
-Push a tag (`git tag v0.1.0 && git push --tags`). `.github/workflows/release.yml` tests, builds the four binaries, writes `checksums.txt`, and publishes the release that `install.sh` downloads.
-
 ## Use
 
 ```sh
@@ -70,10 +66,50 @@ mkw --yes --org acme --purpose "Acme platform" --repo api:backend,go --repo web:
 
 Plus a `<name>/` folder in the chosen vault, and `git init` with `origin` set to `git@github.com:<org>/<name>.git`. With no children, the docs explain how to add the first one.
 
+## Agent skill
+
+The binary embeds a skill that teaches coding agents when and how to use `mkw`.
+
+```sh
+mkw skill install                 # to ~/.omp/agent/skills/mkw/SKILL.md
+mkw skill install --to claude     # to ~/.claude/skills/mkw/SKILL.md
+mkw skill install --to ./skills   # to any skills directory
+mkw skill print                   # write SKILL.md to stdout
+```
+
+Install is idempotent: it overwrites the file with the version embedded in your binary. Run it again after `mkw update`.
+
+## Update and version
+
+```sh
+mkw version         # print the version ("dev" for a source build)
+mkw update --check  # report whether a newer release exists
+mkw update          # replace this binary with the latest release
+```
+
+`mkw update` downloads `mkw_<os>_<arch>.tar.gz` from the latest [71zone/mkw](https://github.com/71zone/mkw/releases) release, checks its SHA-256 against `checksums.txt`, and replaces the running binary atomically. A source build refuses unless you pass `--force`.
+
+Interactive runs print a one-line hint on stderr when a newer release exists. It checks at most once a day (1 s timeout, cached in `~/.local/state/mkw`) and never prints with `--yes` or when output is piped. Set `MKW_NO_UPDATE_CHECK=1` to turn it off.
+
+| Variable | Meaning |
+| :--- | :--- |
+| `MKW_NO_UPDATE_CHECK` | disable the daily hint |
+| `MKW_STATE_DIR` | cache directory (else `$XDG_STATE_HOME/mkw`, else `~/.local/state/mkw`) |
+| `MKW_UPDATE_API` | GitHub API root (mirror, testing) |
+| `GITHUB_TOKEN`, `GH_TOKEN` | optional; lifts the anonymous API rate limit (else `gh auth token`) |
+
+## Release
+
+Commit with [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, ...) on `main`. [release-please](https://github.com/googleapis/release-please) keeps one release PR open with the next version and `CHANGELOG.md`. Merging it tags the release; `.github/workflows/release.yml` then tests, runs `scripts/dist.sh` (four binaries with `-X main.version`, plus `checksums.txt`), and attaches them to the release that `install.sh` and `mkw update` download. Pushing a `v*` tag by hand builds and attaches the same assets.
+
+The repo setting "Allow GitHub Actions to create and approve pull requests" must be on.
+
 ## Layout
 
 ```text
-cmd/mkw/              flags and wiring
+cmd/mkw/              flags, wiring, skill install, self-update
+skills/               embedded agent skill (SKILL.md)
+scripts/dist.sh       release asset build
 internal/scaffold/    Spec, templates (embedded), Render, Create
 internal/vault/       Obsidian vault discovery
 internal/wizard/      interactive prompts
