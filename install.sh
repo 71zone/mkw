@@ -22,7 +22,12 @@ have() { command -v "$1" >/dev/null 2>&1; }
 mkdir -p "$bin"
 
 # 1. Checkout with Go: build from source.
-here=$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)
+# Only when run as a file: piped (curl | sh) $0 is "sh", and dirname of that is
+# the current directory, which must not count as a checkout.
+here=
+if [ "$(basename "$0")" = install.sh ] && [ -f "$0" ]; then
+  here=$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)
+fi
 if [ -n "$here" ] && [ -f "$here/cmd/mkw/main.go" ] && have go; then
   say "Building mkw from $here"
   (cd "$here" && go build -o "$bin/mkw" ./cmd/mkw)
