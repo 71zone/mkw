@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/71zone/mkw/compare/v0.2.0...v0.2.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* build from source in install.sh only when run as a file ([609a598](https://github.com/71zone/mkw/commit/609a5981e07e7961ec7e7a0405fede80bb21a419))
+
 ## [0.2.0](https://github.com/71zone/mkw/compare/v0.1.0...v0.2.0) (2026-12-10)
 
 
